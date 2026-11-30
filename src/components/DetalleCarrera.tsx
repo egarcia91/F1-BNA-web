@@ -185,10 +185,10 @@ export function DetalleCarrera({ torneo, carrera }: DetalleCarreraProps) {
   }
 
   const eloPrevioMap = useMemo(
-    () => (carrera
-      ? eloAntesDeLaCarrera(torneos, carrera.id, tieneSeries && !esAmbas ? serieSeleccionada : null)
+    () => (carrera && torneo
+      ? eloAntesDeLaCarrera(torneos, torneo.id, carrera.id, tieneSeries && !esAmbas ? serieSeleccionada : null)
       : new Map<string, number>()),
-    [torneos, carrera, tieneSeries, serieSeleccionada, esAmbas]
+    [torneos, torneo, carrera, tieneSeries, serieSeleccionada, esAmbas]
   )
 
   /** Elo final (tras todas las series) para la vista "Ambas" */
