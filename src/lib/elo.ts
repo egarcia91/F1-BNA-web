@@ -71,21 +71,21 @@ function elosContiguos(
 
 /**
  * Procesa una lista de corredores (una serie o carrera) y actualiza el mapa de Elo.
+ * Todos los deltas se calculan con el Elo previo a la serie (también el de los contiguos),
+ * igual que calcularDeltaParaPosicion, y recién después se aplican.
  */
 function procesarLista(
   lista: { id: string }[],
   eloMap: Map<string, number>
 ): Map<string, number> {
+  const previo = new Map(eloMap)
   const deltas = new Map<string, number>()
   lista.forEach((c, index) => {
-    const pos = index + 1
-    const base = deltaBasePorPosicion(pos)
-    const eloPrevio = eloMap.get(c.id) ?? ELO_BASE
-    const contiguos = elosContiguos(index, lista, eloMap)
-    const delta = deltaConMultiplicador(base, eloPrevio, contiguos)
-    deltas.set(c.id, delta)
-    eloMap.set(c.id, eloPrevio + delta)
+    deltas.set(c.id, calcularDeltaParaPosicion(index + 1, c.id, lista, previo))
   })
+  for (const [id, delta] of deltas) {
+    eloMap.set(id, (previo.get(id) ?? ELO_BASE) + delta)
+  }
   return deltas
 }
 
@@ -126,9 +126,11 @@ export function calcularEloGlobal(torneos: Torneo[]): EloSnapshot {
 /**
  * Calcula el Elo de cada piloto justo antes de una carrera/serie dada.
  * Si serieHorario se pasa, se detiene antes de esa serie dentro de la carrera target.
+ * Los ids de carrera solo son únicos dentro de su torneo, así que hace falta el torneoId.
  */
 export function eloAntesDeLaCarrera(
   torneos: Torneo[],
+  torneoId: string,
   carreraId: string,
   serieHorario?: string | null
 ): Map<string, number> {
@@ -136,7 +138,7 @@ export function eloAntesDeLaCarrera(
 
   for (const torneo of torneos) {
     for (const carrera of torneo.carreras) {
-      if (carrera.id === carreraId) {
+      if (torneo.id === torneoId && carrera.id === carreraId) {
         if (serieHorario && carrera.corredoresPorSerie && carrera.series) {
           for (const s of carrera.series) {
             if (s.horario === serieHorario) return eloMap
